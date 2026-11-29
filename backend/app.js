@@ -1,6 +1,7 @@
 const path = require('path');
 const fs = require('fs');
 const express = require('express');
+const mongoose = require('mongoose');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
@@ -73,13 +74,20 @@ app.use('/api', apiLimiter);
 
 // Health check (also verifies database readiness state)
 app.get('/api/health', (_req, res) => {
-  const mongoose = require('mongoose');
+  const readyStates = {
+    0: 'disconnected',
+    1: 'connected',
+    2: 'connecting',
+    3: 'disconnecting',
+  };
+  const dbState = readyStates[mongoose.connection.readyState] || 'disconnected';
   const dbReady = mongoose.connection.readyState === 1;
-  res.status(200).json({
-    success: true,
-    status: 'ok',
+
+  res.status(dbReady ? 200 : 503).json({
+    success: dbReady,
+    status: dbReady ? 'ok' : 'degraded',
     service: 'ApexDrive Car Rental API',
-    database: dbReady ? 'connected' : 'disconnected',
+    database: dbState,
     environment: process.env.NODE_ENV || 'development',
     timestamp: new Date().toISOString(),
   });
