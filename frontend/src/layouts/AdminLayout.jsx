@@ -94,6 +94,13 @@ export default function AdminLayout() {
 
         <div className="border-t border-slate-800 p-4 space-y-2">
           <Link
+            to="/portals"
+            className="flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-900 hover:text-white"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Switch Dashboard (3 Portals)
+          </Link>
+          <Link
             to="/"
             className="flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-900 hover:text-white"
           >

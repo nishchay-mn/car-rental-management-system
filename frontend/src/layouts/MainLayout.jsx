@@ -50,6 +50,9 @@ export default function MainLayout() {
             <NavLink to="/cars" className={navLinkClass}>
               Fleet
             </NavLink>
+            <NavLink to="/portals" className={navLinkClass}>
+              3 Dashboards
+            </NavLink>
             <NavLink to="/about" className={navLinkClass}>
               About
             </NavLink>
@@ -127,6 +130,9 @@ export default function MainLayout() {
               </NavLink>
               <NavLink to="/cars" onClick={() => setMobileOpen(false)} className={navLinkClass}>
                 Browse Fleet
+              </NavLink>
+              <NavLink to="/portals" onClick={() => setMobileOpen(false)} className={navLinkClass}>
+                3 Dashboards Hub
               </NavLink>
               <NavLink to="/about" onClick={() => setMobileOpen(false)} className={navLinkClass}>
                 About Us

@@ -126,6 +126,12 @@ export default function HomePage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
+                to="/portals"
+                className="inline-flex items-center gap-2 rounded-xl border border-blue-400/40 bg-blue-500/20 px-6 py-3 text-base font-semibold text-white backdrop-blur-sm transition hover:bg-blue-500/30"
+              >
+                Open 3 Dashboards
+              </Link>
+              <Link
                 to="/about"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3 text-base font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
               >

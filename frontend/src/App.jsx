@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import MainLayout from './layouts/MainLayout';
 import AdminLayout from './layouts/AdminLayout';
+import DriverLayout from './layouts/DriverLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import HomePage from './pages/HomePage';
@@ -14,6 +15,7 @@ import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import CustomerDashboardPage from './pages/CustomerDashboardPage';
 import DriverDashboardPage from './pages/DriverDashboardPage';
+import PortalsPage from './pages/PortalsPage';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
 
@@ -35,6 +37,7 @@ export default function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/cars" element={<CarsPage />} />
               <Route path="/cars/:id" element={<CarDetailsPage />} />
+              <Route path="/portals" element={<PortalsPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/login" element={<LoginPage />} />
@@ -57,14 +60,21 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route
-                path="/driver"
-                element={
-                  <ProtectedRoute requireDriver>
-                    <DriverDashboardPage />
-                  </ProtectedRoute>
-                }
-              />
+            </Route>
+
+            {/* Protected Driver Dispatch Console */}
+            <Route
+              path="/driver"
+              element={
+                <ProtectedRoute requireDriver>
+                  <DriverLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<DriverDashboardPage section="overview" />} />
+              <Route path="trips" element={<DriverDashboardPage section="trips" />} />
+              <Route path="earnings" element={<DriverDashboardPage section="earnings" />} />
+              <Route path="profile" element={<DriverDashboardPage section="profile" />} />
             </Route>
 
             {/* Protected Admin Portal */}

@@ -19,7 +19,7 @@ import StatusBadge from '../components/StatusBadge';
 import EmptyState from '../components/EmptyState';
 import { extractErrorMessage, formatCurrency, formatDateTime, resolveImageUrl } from '../utils/formatters';
 
-export default function DriverDashboardPage() {
+export default function DriverDashboardPage({ section = 'overview' }) {
   const { user, updateLocalUser } = useAuth();
   const toast = useToast();
 
@@ -27,6 +27,15 @@ export default function DriverDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
   const [updatingId, setUpdatingId] = useState('');
+
+  // Driver profile editing
+  const [profileForm, setProfileForm] = useState({
+    fullName: user?.fullName || '',
+    phone: user?.phone || '',
+    drivingLicense: user?.drivingLicense || '',
+    address: user?.address || '',
+  });
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -71,6 +80,20 @@ export default function DriverDashboardPage() {
     }
   };
 
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    try {
+      const { data: resData } = await api.put('/auth/profile', profileForm);
+      updateLocalUser(resData.user);
+      toast.success('Driver profile updated.');
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
   if (loading && !data) {
     return <LoadingSpinner fullScreen label="Loading Driver Portal..." />;
   }
@@ -84,6 +107,7 @@ export default function DriverDashboardPage() {
     totalEarnings: 0,
   };
 
+  const completedTrips = trips.filter((t) => t.bookingStatus === 'returned');
   const filteredTrips = trips.filter((t) => {
     if (filter === 'upcoming') return ['pending', 'approved'].includes(t.bookingStatus);
     if (filter === 'active') return t.bookingStatus === 'rented';
@@ -93,21 +117,152 @@ export default function DriverDashboardPage() {
 
   const currentDuty = user?.driverStatus || 'available';
 
+  if (section === 'profile') {
+    return (
+      <div className="max-w-2xl space-y-6">
+        <div>
+          <h1 className="text-2xl font-extrabold text-slate-900">Driver Profile & Credentials</h1>
+          <p className="text-sm text-slate-500">
+            Keep your commercial license and contact number up to date for passenger pickups.
+          </p>
+        </div>
+        <form onSubmit={handleSaveProfile} className="card-surface space-y-4 p-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase text-slate-600">Full Name</label>
+              <input
+                required
+                value={profileForm.fullName}
+                onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
+                className="input-field"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase text-slate-600">Phone</label>
+              <input
+                value={profileForm.phone}
+                onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                className="input-field"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase text-slate-600">CDL / License No.</label>
+              <input
+                value={profileForm.drivingLicense}
+                onChange={(e) => setProfileForm({ ...profileForm, drivingLicense: e.target.value })}
+                className="input-field"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase text-slate-600">Experience</label>
+              <input
+                disabled
+                value={`${user?.driverExperienceYears || 5} years`}
+                className="input-field bg-slate-100"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase text-slate-600">Home Hub / Address</label>
+            <input
+              value={profileForm.address}
+              onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })}
+              className="input-field"
+            />
+          </div>
+          <button type="submit" disabled={savingProfile} className="btn-primary">
+            {savingProfile ? 'Saving...' : 'Save Driver Profile'}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  if (section === 'earnings') {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-extrabold text-slate-900">Driver Earnings & Payouts</h1>
+          <p className="text-sm text-slate-500">Summary of chauffeur allowances from completed trips.</p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="card-surface p-5">
+            <p className="text-xs font-semibold uppercase text-slate-500">Total Completed Payout</p>
+            <p className="mt-2 text-3xl font-extrabold text-emerald-600">
+              {formatCurrency(stats.totalEarnings)}
+            </p>
+          </div>
+          <div className="card-surface p-5">
+            <p className="text-xs font-semibold uppercase text-slate-500">Completed Trips</p>
+            <p className="mt-2 text-3xl font-extrabold text-slate-900">{stats.completedCount}</p>
+          </div>
+          <div className="card-surface p-5">
+            <p className="text-xs font-semibold uppercase text-slate-500">Upcoming Pipeline</p>
+            <p className="mt-2 text-3xl font-extrabold text-blue-600">
+              {stats.upcomingCount + stats.activeCount}
+            </p>
+          </div>
+        </div>
+
+        <div className="card-surface overflow-hidden">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <tr>
+                <th className="px-5 py-3.5">Booking Ref</th>
+                <th className="px-5 py-3.5">Vehicle</th>
+                <th className="px-5 py-3.5">Passenger</th>
+                <th className="px-5 py-3.5">Days</th>
+                <th className="px-5 py-3.5 text-right">Allowance</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {completedTrips.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="px-5 py-10 text-center text-slate-400">
+                    No completed trips recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                completedTrips.map((t) => (
+                  <tr key={t._id}>
+                    <td className="px-5 py-3.5 font-mono text-xs font-bold text-slate-700">
+                      {t.bookingReference}
+                    </td>
+                    <td className="px-5 py-3.5 font-medium text-slate-900">{t.car?.name}</td>
+                    <td className="px-5 py-3.5 text-slate-600">{t.user?.fullName}</td>
+                    <td className="px-5 py-3.5 text-slate-600">{t.rentalDays}d</td>
+                    <td className="px-5 py-3.5 text-right font-bold text-emerald-600">
+                      {formatCurrency(t.priceBreakdown?.driverFee || t.rentalDays * 35)}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="space-y-6">
       {/* Header + Duty Status Toggle */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-blue-700">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
             <Navigation className="h-3.5 w-3.5" />
-            Driver Dispatch Portal
+            {section === 'trips' ? 'Assigned Trips Queue' : 'Driver Dispatch Overview'}
           </span>
-          <h1 className="mt-2 text-3xl font-extrabold text-slate-900">
+          <h1 className="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
             Welcome, {user?.fullName}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            License: <span className="font-mono font-semibold text-slate-700">{user?.drivingLicense || 'CDL-VERIFIED'}</span> •{' '}
-            {user?.driverExperienceYears || 5} yrs experience
+            License:{' '}
+            <span className="font-mono font-semibold text-slate-700">
+              {user?.drivingLicense || 'CDL-VERIFIED'}
+            </span>{' '}
+            • {user?.driverExperienceYears || 5} yrs experience
           </p>
         </div>
 
@@ -141,47 +296,29 @@ export default function DriverDashboardPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          {
-            label: 'Assigned Upcoming',
-            value: stats.upcomingCount,
-            icon: Clock,
-            cls: 'bg-blue-50 text-blue-600',
-          },
-          {
-            label: 'Active On Road',
-            value: stats.activeCount,
-            icon: CarFront,
-            cls: 'bg-indigo-50 text-indigo-600',
-          },
-          {
-            label: 'Completed Trips',
-            value: stats.completedCount,
-            icon: CheckCircle2,
-            cls: 'bg-emerald-50 text-emerald-600',
-          },
-          {
-            label: 'Driver Earnings',
-            value: formatCurrency(stats.totalEarnings),
-            icon: DollarSign,
-            cls: 'bg-amber-50 text-amber-600',
-          },
-        ].map(({ label, value, icon: Icon, cls }) => (
-          <div key={label} className="card-surface flex items-center gap-4 p-5">
-            <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${cls}`}>
-              <Icon className="h-6 w-6" />
+      {section === 'overview' && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { label: 'Assigned Upcoming', value: stats.upcomingCount, icon: Clock, cls: 'bg-blue-50 text-blue-600' },
+            { label: 'Active On Road', value: stats.activeCount, icon: CarFront, cls: 'bg-indigo-50 text-indigo-600' },
+            { label: 'Completed Trips', value: stats.completedCount, icon: CheckCircle2, cls: 'bg-emerald-50 text-emerald-600' },
+            { label: 'Driver Earnings', value: formatCurrency(stats.totalEarnings), icon: DollarSign, cls: 'bg-amber-50 text-amber-600' },
+          ].map(({ label, value, icon: Icon, cls }) => (
+            <div key={label} className="card-surface flex items-center gap-4 p-5">
+              <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${cls}`}>
+                <Icon className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+                <p className="text-2xl font-extrabold text-slate-900">{value}</p>
+              </div>
             </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-              <p className="text-2xl font-extrabold text-slate-900">{value}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Filter Pills */}
-      <div className="mt-8 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         {[
           { id: 'all', label: `All Assigned (${trips.length})` },
           { id: 'upcoming', label: `Upcoming (${stats.upcomingCount})` },
@@ -204,7 +341,7 @@ export default function DriverDashboardPage() {
       </div>
 
       {/* Assigned Trips List */}
-      <div className="mt-6 space-y-4">
+      <div className="space-y-4">
         {filteredTrips.length === 0 ? (
           <EmptyState
             title="No trips in this queue"
@@ -220,7 +357,7 @@ export default function DriverDashboardPage() {
                 <img
                   src={resolveImageUrl(trip.car?.images?.[0])}
                   alt={trip.car?.name || 'Vehicle'}
-                  className="h-24 w-36 shrink-0 rounded-xl object-cover bg-slate-100"
+                  className="h-24 w-36 shrink-0 rounded-xl bg-slate-100 object-cover"
                 />
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -235,11 +372,12 @@ export default function DriverDashboardPage() {
                     )}
                   </div>
                   <h3 className="text-lg font-bold text-slate-900">
-                    {trip.car?.name} • <span className="font-mono text-sm text-slate-500">{trip.car?.registrationNumber}</span>
+                    {trip.car?.name} •{' '}
+                    <span className="font-mono text-sm text-slate-500">{trip.car?.registrationNumber}</span>
                   </h3>
                   <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600">
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5 text-blue-600" />
+                      <MapPin className="h-3.5 w-3.5 text-emerald-600" />
                       {trip.pickupLocation} → {trip.returnLocation || trip.pickupLocation}
                     </span>
                     <span className="inline-flex items-center gap-1">
