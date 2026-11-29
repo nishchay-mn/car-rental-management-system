@@ -42,15 +42,12 @@ export default function DriverDashboardPage({ section = 'overview' }) {
     try {
       const res = await api.get('/driver/dashboard');
       setData(res.data);
-      if (res.data.driver) {
-        updateLocalUser(res.data.driver);
-      }
     } catch (err) {
       toast.error(extractErrorMessage(err, 'Failed to load driver dashboard.'));
     } finally {
       setLoading(false);
     }
-  }, [toast, updateLocalUser]);
+  }, [toast]);
 
   useEffect(() => {
     loadDashboard();

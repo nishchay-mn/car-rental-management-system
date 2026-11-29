@@ -1,10 +1,10 @@
 const rateLimit = require('express-rate-limit');
 
-const isTestEnv = process.env.NODE_ENV === 'test';
+const isTestOrDev = process.env.NODE_ENV !== 'production';
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: isTestEnv ? 1000 : 25,
+  max: isTestOrDev ? 1000 : 25,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -15,7 +15,7 @@ const authLimiter = rateLimit({
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: isTestEnv ? 5000 : 500,
+  max: isTestOrDev ? 5000 : 500,
   standardHeaders: true,
   legacyHeaders: false,
   message: {

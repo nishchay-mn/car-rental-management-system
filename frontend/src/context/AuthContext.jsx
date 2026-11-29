@@ -71,10 +71,10 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const updateLocalUser = (nextUser) => {
+  const updateLocalUser = useCallback((nextUser) => {
     localStorage.setItem('apexdrive_user', JSON.stringify(nextUser));
     setUser(nextUser);
-  };
+  }, []);
 
   return (
     <AuthContext.Provider
