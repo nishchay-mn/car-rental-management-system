@@ -17,16 +17,34 @@ const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
-// Security & HTTP headers
+// Trust first proxy (required on Render/cloud load balancers for rate limiting & IP detection)
+app.set('trust proxy', 1);
+
+// Security & HTTP headers (configured to allow Google Fonts, external car images, and OpenStreetMap embed)
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https:', 'http:'],
+        frameSrc: ["'self'", 'https://www.openstreetmap.org'],
+        connectSrc: ["'self'", 'https:', 'http:'],
+      },
+    },
   })
 );
 
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',')
-  .map((o) => o.trim());
+const allowedOrigins = [
+  ...(process.env.CLIENT_URL || 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean),
+  ...(process.env.RENDER_EXTERNAL_URL ? [process.env.RENDER_EXTERNAL_URL.trim()] : []),
+];
 
 app.use(
   cors({
@@ -44,7 +62,7 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 if (process.env.NODE_ENV !== 'test') {
-  app.use(morgan('dev'));
+  app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 }
 
 // Serve uploaded vehicle images
@@ -53,12 +71,16 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 // Rate limit API traffic
 app.use('/api', apiLimiter);
 
-// Health check
+// Health check (also verifies database readiness state)
 app.get('/api/health', (_req, res) => {
+  const mongoose = require('mongoose');
+  const dbReady = mongoose.connection.readyState === 1;
   res.status(200).json({
     success: true,
     status: 'ok',
     service: 'ApexDrive Car Rental API',
+    database: dbReady ? 'connected' : 'disconnected',
+    environment: process.env.NODE_ENV || 'development',
     timestamp: new Date().toISOString(),
   });
 });
@@ -72,10 +94,20 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/driver', driverRoutes);
 
-// Serve built frontend bundle on the same origin when available (single-link production/demo mode)
+// Serve built frontend bundle on the same origin when available (single-service production/demo mode)
 const frontendDistDir = path.join(__dirname, '..', 'frontend', 'dist');
 if (process.env.NODE_ENV !== 'test' && fs.existsSync(frontendDistDir)) {
-  app.use(express.static(frontendDistDir));
+  app.use(
+    express.static(frontendDistDir, {
+      maxAge: '1d',
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('index.html')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    })
+  );
+
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
       return next();

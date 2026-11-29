@@ -3,8 +3,8 @@ const mongoose = require('mongoose');
 let memoryServer = null;
 
 /**
- * Connects to MongoDB using MONGO_URI, or falls back to mongodb-memory-server
- * when USE_MEMORY_DB=true (for local demo and automated tests).
+ * Connects to MongoDB Atlas / local MongoDB via MONGO_URI, or falls back to
+ * mongodb-memory-server when USE_MEMORY_DB=true (for local demo and automated tests).
  */
 async function connectDB() {
   const useMemory = process.env.USE_MEMORY_DB === 'true';
@@ -20,16 +20,33 @@ async function connectDB() {
 
   const uri = process.env.MONGO_URI;
   if (!uri) {
-    throw new Error('MONGO_URI is not defined in environment variables.');
+    throw new Error(
+      'MONGO_URI is not defined. Set MONGO_URI (MongoDB Atlas connection string) in environment variables, or set USE_MEMORY_DB=true for in-memory demo mode.'
+    );
   }
 
-  await mongoose.connect(uri);
-  console.log(`Connected to MongoDB: ${mongoose.connection.host}`);
-  return { isMemory: false, uri };
+  mongoose.connection.on('error', (err) => {
+    console.error('MongoDB runtime connection error:', err.message);
+  });
+
+  try {
+    await mongoose.connect(uri, {
+      serverSelectionTimeoutMS: 10000,
+    });
+    console.log(`Connected to MongoDB: ${mongoose.connection.host}`);
+    return { isMemory: false, uri };
+  } catch (err) {
+    console.error(
+      'MongoDB connection failed. Verify MONGO_URI credentials and Atlas Network Access (0.0.0.0/0).'
+    );
+    throw err;
+  }
 }
 
 async function disconnectDB() {
-  await mongoose.disconnect();
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+  }
   if (memoryServer) {
     await memoryServer.stop();
     memoryServer = null;

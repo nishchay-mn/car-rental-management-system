@@ -212,6 +212,19 @@ The integration suite (`backend/tests/api.test.js`) validates registration, role
 
 ---
 
+## Production Deployment (Render + MongoDB Atlas)
+
+This repository includes a root [`render.yaml`](render.yaml) Blueprint that deploys both the React frontend and Express REST API from a single Render Web Service:
+
+1. **MongoDB Atlas:** Create a free M0 cluster on [MongoDB Atlas](https://www.mongodb.com/atlas), add a database user, allow network access (`0.0.0.0/0` for Render dynamic IPs), and copy the `mongodb+srv://...` connection string.
+2. **Render Blueprint Deploy:**
+   - Sign in to [Render](https://render.com) → **New +** → **Blueprint** → connect this GitHub repository (`nishchay-mn/car-rental-management-system`).
+   - Render reads `render.yaml` automatically (`buildCommand`, `startCommand`, `healthCheckPath: /api/health`).
+   - Provide `MONGO_URI` and `ADMIN_PASSWORD` when prompted (`JWT_SECRET` is auto-generated).
+3. On first startup against an empty Atlas database, `backend/server.js` automatically seeds the initial fleet, settings, and demo accounts.
+
+---
+
 ## Future Enhancements
 
 - Live Stripe / Razorpay payment gateway webhooks & security deposit pre-authorization

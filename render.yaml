@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: apexdrive-car-rental
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: cd frontend && npm install && npm run build && cd ../backend && npm install
+    startCommand: cd backend && node server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: USE_MEMORY_DB
+        value: "false"
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: TAX_RATE
+        value: "0.18"
+      - key: SERVICE_FEE
+        value: "15"
+      - key: INSURANCE_DAILY_RATE
+        value: "18"
+      - key: ADMIN_EMAIL
+        value: admin@apexdrive.com
+      - key: ADMIN_PASSWORD
+        sync: false
