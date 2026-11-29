@@ -319,6 +319,40 @@ async function seedDatabase({ onlyIfEmpty = true } = {}) {
     });
   }
 
+  let driver1 = await User.findOne({ email: 'driver@apexdrive.com' });
+  if (!driver1) {
+    const driverHash = await User.hashPassword('Driver@123');
+    driver1 = await User.create({
+      fullName: 'Rohan Kapoor (Driver)',
+      email: 'driver@apexdrive.com',
+      passwordHash: driverHash,
+      phone: '+1 555-640-7711',
+      drivingLicense: 'CDL-TX-882190',
+      address: 'Austin Fleet Hub, TX',
+      role: 'driver',
+      driverStatus: 'available',
+      driverExperienceYears: 6,
+      status: 'active',
+    });
+  }
+
+  let driver2 = await User.findOne({ email: 'sarah.driver@apexdrive.com' });
+  if (!driver2) {
+    const driverHash2 = await User.hashPassword('Driver@123');
+    driver2 = await User.create({
+      fullName: 'Sarah Jenkins (Driver)',
+      email: 'sarah.driver@apexdrive.com',
+      passwordHash: driverHash2,
+      phone: '+1 555-640-7722',
+      drivingLicense: 'CDL-TX-551042',
+      address: 'Airport Terminal Hub, Austin, TX',
+      role: 'driver',
+      driverStatus: 'available',
+      driverExperienceYears: 4,
+      status: 'active',
+    });
+  }
+
   let cars = await Car.find();
   if (cars.length === 0) {
     cars = await Car.insertMany(SAMPLE_CARS);
@@ -339,15 +373,18 @@ async function seedDatabase({ onlyIfEmpty = true } = {}) {
         returnDateTime: new Date(now - 15 * day),
         rentalDays: 3,
         includeInsurance: true,
+        withDriver: true,
+        assignedDriver: driver1._id,
         priceBreakdown: {
           dailyRate: cars[1].pricePerDay,
           baseAmount: cars[1].pricePerDay * 3,
           insuranceFee: 54,
+          driverFee: 105,
           serviceFee: 15,
           taxRate: 0.18,
-          taxAmount: 117.72,
+          taxAmount: 136.62,
         },
-        totalAmount: 771.72,
+        totalAmount: 895.62,
         bookingStatus: 'returned',
         paymentStatus: 'paid',
         paymentMethod: 'card_mock',
@@ -408,15 +445,18 @@ async function seedDatabase({ onlyIfEmpty = true } = {}) {
         returnDateTime: new Date(now + 6 * day),
         rentalDays: 2,
         includeInsurance: true,
+        withDriver: true,
+        assignedDriver: driver1._id,
         priceBreakdown: {
           dailyRate: cars[0].pricePerDay,
           baseAmount: cars[0].pricePerDay * 2,
           insuranceFee: 36,
+          driverFee: 70,
           serviceFee: 15,
           taxRate: 0.18,
-          taxAmount: 113.22,
+          taxAmount: 125.82,
         },
-        totalAmount: 742.22,
+        totalAmount: 824.82,
         bookingStatus: 'approved',
         paymentStatus: 'paid',
         paymentMethod: 'card_mock',

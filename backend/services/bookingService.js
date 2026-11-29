@@ -65,14 +65,20 @@ function validateRentalDates(pickupInput, returnInput, { allowPastForTest = fals
  * Computes authoritative rental pricing on the server.
  * Frontend totals are never trusted.
  */
-async function calculateServerPricing(dailyRate, rentalDays, includeInsurance = true) {
+async function calculateServerPricing(
+  dailyRate,
+  rentalDays,
+  includeInsurance = true,
+  withDriver = false
+) {
   const settings = await getGlobalSettings();
   const round2 = (num) => Math.round((num + Number.EPSILON) * 100) / 100;
 
   const baseAmount = round2(dailyRate * rentalDays);
   const insuranceFee = includeInsurance ? round2(settings.insuranceDailyRate * rentalDays) : 0;
+  const driverFee = withDriver ? round2((settings.driverDailyRate || 35) * rentalDays) : 0;
   const serviceFee = round2(settings.serviceFee);
-  const taxableSubtotal = baseAmount + insuranceFee + serviceFee;
+  const taxableSubtotal = baseAmount + insuranceFee + driverFee + serviceFee;
   const taxRate = settings.taxRate;
   const taxAmount = round2(taxableSubtotal * taxRate);
   const totalAmount = round2(taxableSubtotal + taxAmount);
@@ -82,6 +88,7 @@ async function calculateServerPricing(dailyRate, rentalDays, includeInsurance = 
       dailyRate: round2(dailyRate),
       baseAmount,
       insuranceFee,
+      driverFee,
       serviceFee,
       taxRate,
       taxAmount,
@@ -164,6 +171,7 @@ async function createAtomicBooking({ user, payload }) {
     pickupDateTime: pickupInput,
     returnDateTime: returnInput,
     includeInsurance = true,
+    withDriver = false,
     paymentMethod = 'card_mock',
     simulatePaymentFailure = false,
     notes = '',
@@ -204,7 +212,8 @@ async function createAtomicBooking({ user, payload }) {
     const { priceBreakdown, totalAmount } = await calculateServerPricing(
       car.pricePerDay,
       rentalDays,
-      Boolean(includeInsurance)
+      Boolean(includeInsurance),
+      Boolean(withDriver)
     );
 
     let paymentStatus = 'pending';
@@ -232,6 +241,7 @@ async function createAtomicBooking({ user, payload }) {
       returnDateTime,
       rentalDays,
       includeInsurance: Boolean(includeInsurance),
+      withDriver: Boolean(withDriver),
       priceBreakdown,
       totalAmount,
       bookingStatus,

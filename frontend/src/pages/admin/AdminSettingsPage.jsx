@@ -33,6 +33,7 @@ export default function AdminSettingsPage() {
         taxRate: Number(form.taxRate),
         serviceFee: Number(form.serviceFee),
         insuranceDailyRate: Number(form.insuranceDailyRate),
+        driverDailyRate: Number(form.driverDailyRate),
         cancellationHoursBeforePickup: Number(form.cancellationHoursBeforePickup),
         companyName: form.companyName,
         supportEmail: form.supportEmail,
@@ -104,6 +105,18 @@ export default function AdminSettingsPage() {
                 min="0"
                 value={form.insuranceDailyRate}
                 onChange={(e) => setForm({ ...form, insuranceDailyRate: e.target.value })}
+                className="input-field"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-600">
+                Daily Chauffeur / Driver Rate ($)
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={form.driverDailyRate ?? 35}
+                onChange={(e) => setForm({ ...form, driverDailyRate: e.target.value })}
                 className="input-field"
               />
             </div>

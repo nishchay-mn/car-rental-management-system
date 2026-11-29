@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ShieldBan, ShieldCheck, History, X } from 'lucide-react';
+import { ShieldBan, ShieldCheck, History, X, UserPlus } from 'lucide-react';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import LoadingSpinner from '../../components/LoadingSpinner';
@@ -9,24 +9,59 @@ import { extractErrorMessage, formatCurrency, formatDateOnly } from '../../utils
 export default function AdminUsersPage() {
   const toast = useToast();
   const [users, setUsers] = useState([]);
+  const [roleFilter, setRoleFilter] = useState('All');
   const [loading, setLoading] = useState(true);
   const [historyModal, setHistoryModal] = useState(null);
+  const [driverModalOpen, setDriverModalOpen] = useState(false);
+  const [driverForm, setDriverForm] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    drivingLicense: '',
+    driverExperienceYears: 3,
+    password: '',
+  });
+  const [creatingDriver, setCreatingDriver] = useState(false);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await api.get('/users');
+      const params = roleFilter !== 'All' ? { role: roleFilter } : {};
+      const { data } = await api.get('/users', { params });
       setUsers(data.users || []);
     } catch (err) {
       toast.error(extractErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [roleFilter, toast]);
 
   useEffect(() => {
     loadUsers();
   }, [loadUsers]);
+
+  const handleCreateDriver = async (e) => {
+    e.preventDefault();
+    setCreatingDriver(true);
+    try {
+      await api.post('/users/drivers', driverForm);
+      toast.success('Driver account created.');
+      setDriverModalOpen(false);
+      setDriverForm({
+        fullName: '',
+        email: '',
+        phone: '',
+        drivingLicense: '',
+        driverExperienceYears: 3,
+        password: '',
+      });
+      await loadUsers();
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    } finally {
+      setCreatingDriver(false);
+    }
+  };
 
   const toggleUserStatus = async (user) => {
     const nextStatus = user.status === 'active' ? 'blocked' : 'active';
@@ -50,11 +85,36 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-slate-900">User Management</h1>
-        <p className="text-sm text-slate-500">
-          Inspect registered customers, booking history, and manage account access.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold text-slate-900">User & Driver Management</h1>
+          <p className="text-sm text-slate-500">
+            Inspect customers and drivers, review booking history, or onboard new drivers.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex gap-1.5">
+            {['All', 'customer', 'driver', 'admin'].map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRoleFilter(r)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition ${
+                  roleFilter === r
+                    ? 'bg-slate-900 text-white'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => setDriverModalOpen(true)} className="btn-primary text-xs">
+            <UserPlus className="h-4 w-4" />
+            Add Driver
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -139,6 +199,93 @@ export default function AdminUsersPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {driverModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className="card-surface w-full max-w-md p-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-lg font-extrabold text-slate-900">Register New Driver</h3>
+              <button
+                type="button"
+                onClick={() => setDriverModalOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateDriver} className="mt-4 space-y-3.5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Full Name *</label>
+                <input
+                  required
+                  value={driverForm.fullName}
+                  onChange={(e) => setDriverForm({ ...driverForm, fullName: e.target.value })}
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={driverForm.email}
+                  onChange={(e) => setDriverForm({ ...driverForm, email: e.target.value })}
+                  className="input-field"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Phone</label>
+                  <input
+                    value={driverForm.phone}
+                    onChange={(e) => setDriverForm({ ...driverForm, phone: e.target.value })}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Experience (yrs)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={driverForm.driverExperienceYears}
+                    onChange={(e) =>
+                      setDriverForm({ ...driverForm, driverExperienceYears: e.target.value })
+                    }
+                    className="input-field"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">CDL / License No.</label>
+                <input
+                  value={driverForm.drivingLicense}
+                  onChange={(e) => setDriverForm({ ...driverForm, drivingLicense: e.target.value })}
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Initial Password *</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={driverForm.password}
+                  onChange={(e) => setDriverForm({ ...driverForm, password: e.target.value })}
+                  className="input-field"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setDriverModalOpen(false)} className="btn-secondary">
+                  Cancel
+                </button>
+                <button type="submit" disabled={creatingDriver} className="btn-primary">
+                  {creatingDriver ? 'Creating...' : 'Create Driver'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

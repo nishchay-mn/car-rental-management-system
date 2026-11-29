@@ -9,6 +9,7 @@ import { extractErrorMessage, formatCurrency, formatDateTime } from '../../utils
 export default function AdminBookingsPage() {
   const toast = useToast();
   const [bookings, setBookings] = useState([]);
+  const [drivers, setDrivers] = useState([]);
   const [statusFilter, setStatusFilter] = useState('All');
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
@@ -17,8 +18,12 @@ export default function AdminBookingsPage() {
     setLoading(true);
     try {
       const params = statusFilter !== 'All' ? { status: statusFilter } : {};
-      const { data } = await api.get('/bookings', { params });
-      setBookings(data.bookings || []);
+      const [bookingsRes, driversRes] = await Promise.all([
+        api.get('/bookings', { params }),
+        api.get('/users?role=driver'),
+      ]);
+      setBookings(bookingsRes.data.bookings || []);
+      setDrivers(driversRes.data.users || []);
     } catch (err) {
       toast.error(extractErrorMessage(err));
     } finally {
@@ -29,6 +34,16 @@ export default function AdminBookingsPage() {
   useEffect(() => {
     loadBookings();
   }, [loadBookings]);
+
+  const handleAssignDriver = async (bookingId, driverId) => {
+    try {
+      await api.patch(`/bookings/${bookingId}/assign-driver`, { driverId: driverId || null });
+      toast.success(driverId ? 'Driver assigned to booking.' : 'Driver removed from booking.');
+      await loadBookings();
+    } catch (err) {
+      toast.error(extractErrorMessage(err));
+    }
+  };
 
   const updateStatus = async (bookingId, status) => {
     try {
@@ -81,6 +96,7 @@ export default function AdminBookingsPage() {
                   <th className="px-5 py-3.5">Customer</th>
                   <th className="px-5 py-3.5">Vehicle</th>
                   <th className="px-5 py-3.5">Schedule</th>
+                  <th className="px-5 py-3.5">Driver</th>
                   <th className="px-5 py-3.5">Amount & Pay</th>
                   <th className="px-5 py-3.5">Status</th>
                   <th className="px-5 py-3.5 text-right">Workflow Actions</th>
@@ -103,6 +119,26 @@ export default function AdminBookingsPage() {
                     <td className="px-5 py-3.5 text-xs text-slate-600">
                       <p>{formatDateTime(b.pickupDateTime)}</p>
                       <p className="text-slate-400">to {formatDateTime(b.returnDateTime)}</p>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      {b.withDriver && (
+                        <span className="mb-1 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
+                          Requested Driver
+                        </span>
+                      )}
+                      <select
+                        value={b.assignedDriver?._id || ''}
+                        onChange={(e) => handleAssignDriver(b._id, e.target.value)}
+                        disabled={['returned', 'cancelled', 'rejected'].includes(b.bookingStatus)}
+                        className="input-field py-1 text-xs disabled:bg-slate-100"
+                      >
+                        <option value="">Unassigned</option>
+                        {drivers.map((d) => (
+                          <option key={d._id} value={d._id}>
+                            {d.fullName}
+                          </option>
+                        ))}
+                      </select>
                     </td>
                     <td className="px-5 py-3.5">
                       <p className="font-bold text-slate-900">{formatCurrency(b.totalAmount)}</p>

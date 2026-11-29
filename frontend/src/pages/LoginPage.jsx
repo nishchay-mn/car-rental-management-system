@@ -27,6 +27,8 @@ export default function LoginPage() {
         navigate(redirectTo, { replace: true });
       } else if (user.role === 'admin') {
         navigate('/admin', { replace: true });
+      } else if (user.role === 'driver') {
+        navigate('/driver', { replace: true });
       } else {
         navigate('/dashboard', { replace: true });
       }
@@ -112,22 +114,30 @@ export default function LoginPage() {
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             Demo Quick Login
           </p>
-          <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+          <div className="mt-2.5 grid grid-cols-3 gap-2">
             <button
               type="button"
               disabled={loading}
               onClick={() => submitCredentials('alex.morgan@example.com', 'Customer@123')}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-600"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-600"
             >
-              Demo Customer
+              User
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => submitCredentials('driver@apexdrive.com', 'Driver@123')}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-indigo-400 hover:text-indigo-600"
+            >
+              Driver
             </button>
             <button
               type="button"
               disabled={loading}
               onClick={() => submitCredentials('admin@apexdrive.com', 'Admin@12345')}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-600"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-600"
             >
-              Demo Admin
+              Admin
             </button>
           </div>
         </div>

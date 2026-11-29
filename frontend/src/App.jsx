@@ -13,6 +13,7 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import CustomerDashboardPage from './pages/CustomerDashboardPage';
+import DriverDashboardPage from './pages/DriverDashboardPage';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
 
@@ -53,6 +54,14 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <CustomerDashboardPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/driver"
+                element={
+                  <ProtectedRoute requireDriver>
+                    <DriverDashboardPage />
                   </ProtectedRoute>
                 }
               />

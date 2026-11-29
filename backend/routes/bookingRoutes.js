@@ -11,6 +11,7 @@ const {
   approveBooking,
   rejectBooking,
   returnCarBooking,
+  assignDriver,
 } = require('../controllers/bookingController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -31,5 +32,6 @@ router.patch('/:id/status', authorize('admin'), updateBookingStatus);
 router.patch('/:id/approve', authorize('admin'), approveBooking);
 router.patch('/:id/reject', authorize('admin'), rejectBooking);
 router.patch('/:id/return', authorize('admin'), returnCarBooking);
+router.patch('/:id/assign-driver', authorize('admin'), assignDriver);
 
 module.exports = router;

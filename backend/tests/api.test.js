@@ -307,4 +307,75 @@ describe('ApexDrive Car Rental API Integration Tests', () => {
     assert.equal(updateRes.status, 200);
     assert.equal(updateRes.body.inquiry.inquiryStatus, 'resolved');
   });
+
+  it('supports driver assignment and full driver trip lifecycle', async () => {
+    const driverLogin = await request(app).post('/api/auth/login').send({
+      email: 'driver@apexdrive.com',
+      password: 'Driver@123',
+    });
+    assert.equal(driverLogin.status, 200);
+    assert.equal(driverLogin.body.user.role, 'driver');
+    const driverToken = driverLogin.body.token;
+
+    // Customer cannot access driver dashboard
+    const custDriverRes = await request(app)
+      .get('/api/driver/dashboard')
+      .set('Authorization', `Bearer ${customerToken}`);
+    assert.equal(custDriverRes.status, 403);
+
+    // Customer creates a booking requesting a driver (2 days @ $200 + $36 ins + $70 driver + $15 fee = $521 + 18% = $614.78)
+    const pickup = new Date(Date.now() + 25 * 24 * 60 * 60 * 1000).toISOString();
+    const ret = new Date(Date.now() + 27 * 24 * 60 * 60 * 1000).toISOString();
+    const bookRes = await request(app)
+      .post('/api/bookings')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        carId: targetCarId,
+        pickupLocation: 'Downtown Hub',
+        pickupDateTime: pickup,
+        returnDateTime: ret,
+        includeInsurance: true,
+        withDriver: true,
+        paymentMethod: 'card_mock',
+      });
+    assert.equal(bookRes.status, 201);
+    assert.equal(bookRes.body.booking.withDriver, true);
+    assert.equal(bookRes.body.booking.totalAmount, 614.78);
+
+    const tripId = bookRes.body.booking._id;
+
+    // Admin approves and assigns seeded driver
+    await request(app)
+      .patch(`/api/bookings/${tripId}/approve`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({});
+
+    const assignRes = await request(app)
+      .patch(`/api/bookings/${tripId}/assign-driver`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ driverId: driverLogin.body.user.id });
+    assert.equal(assignRes.status, 200);
+    assert.equal(assignRes.body.booking.assignedDriver._id, driverLogin.body.user.id);
+
+    // Driver starts trip and then completes return
+    const startRes = await request(app)
+      .patch(`/api/driver/trips/${tripId}/status`)
+      .set('Authorization', `Bearer ${driverToken}`)
+      .send({ status: 'rented' });
+    assert.equal(startRes.status, 200);
+    assert.equal(startRes.body.booking.bookingStatus, 'rented');
+
+    const completeRes = await request(app)
+      .patch(`/api/driver/trips/${tripId}/status`)
+      .set('Authorization', `Bearer ${driverToken}`)
+      .send({ status: 'returned' });
+    assert.equal(completeRes.status, 200);
+    assert.equal(completeRes.body.booking.bookingStatus, 'returned');
+
+    const driverDash = await request(app)
+      .get('/api/driver/dashboard')
+      .set('Authorization', `Bearer ${driverToken}`);
+    assert.equal(driverDash.status, 200);
+    assert.ok(driverDash.body.stats.completedCount >= 1);
+  });
 });

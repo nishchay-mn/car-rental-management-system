@@ -110,6 +110,7 @@ const updateSettings = asyncHandler(async (req, res) => {
     'taxRate',
     'serviceFee',
     'insuranceDailyRate',
+    'driverDailyRate',
     'cancellationHoursBeforePickup',
     'companyName',
     'supportEmail',

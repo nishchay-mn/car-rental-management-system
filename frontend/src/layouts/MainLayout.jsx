@@ -15,7 +15,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 
 export default function MainLayout() {
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, isDriver, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -70,8 +70,16 @@ export default function MainLayout() {
                     Admin Portal
                   </Link>
                 )}
+                {(isDriver || isAdmin) && (
+                  <Link
+                    to="/driver"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
+                  >
+                    Driver Portal
+                  </Link>
+                )}
                 <Link
-                  to="/dashboard"
+                  to={isDriver ? '/driver' : '/dashboard'}
                   className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
                 >
                   <LayoutDashboard className="h-4 w-4 text-blue-600" />

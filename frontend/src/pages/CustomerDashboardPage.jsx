@@ -268,6 +268,11 @@ export default function CustomerDashboardPage() {
                           {formatDateTime(b.pickupDateTime)} → {formatDateTime(b.returnDateTime)} ({b.rentalDays}d)
                         </p>
                         <p className="mt-0.5 text-xs text-slate-500">Pickup: {b.pickupLocation}</p>
+                        {b.assignedDriver && (
+                          <p className="mt-0.5 text-xs font-medium text-indigo-700">
+                            Assigned Driver: {b.assignedDriver.fullName} ({b.assignedDriver.phone || 'Verified'})
+                          </p>
+                        )}
                       </div>
                     </div>
 

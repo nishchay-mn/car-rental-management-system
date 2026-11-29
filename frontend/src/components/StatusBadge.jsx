@@ -16,9 +16,11 @@ const STATUS_CONFIG = {
   available: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   maintenance: 'bg-orange-50 text-orange-700 border-orange-200',
 
-  // User statuses
+  // User / Driver statuses
   active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   blocked: 'bg-rose-50 text-rose-700 border-rose-200',
+  on_trip: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  offline: 'bg-slate-100 text-slate-600 border-slate-200',
 
   // Inquiry statuses
   new: 'bg-blue-50 text-blue-700 border-blue-200',

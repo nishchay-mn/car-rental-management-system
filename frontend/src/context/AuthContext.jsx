@@ -83,6 +83,7 @@ export function AuthProvider({ children }) {
         loading,
         isAuthenticated: Boolean(user),
         isAdmin: user?.role === 'admin',
+        isDriver: user?.role === 'driver',
         login,
         register,
         logout,

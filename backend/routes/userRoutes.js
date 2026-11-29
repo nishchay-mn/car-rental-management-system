@@ -1,5 +1,6 @@
 const express = require('express');
 const {
+  createDriver,
   getAllUsers,
   getUserBookingHistory,
   updateUserStatus,
@@ -11,6 +12,7 @@ const router = express.Router();
 router.use(protect, authorize('admin'));
 
 router.get('/', getAllUsers);
+router.post('/drivers', createDriver);
 router.get('/:id/bookings', getUserBookingHistory);
 router.patch('/:id/status', updateUserStatus);
 

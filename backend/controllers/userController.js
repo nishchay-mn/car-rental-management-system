@@ -1,6 +1,49 @@
 const User = require('../models/User');
 const Booking = require('../models/Booking');
 const { ApiError, asyncHandler } = require('../middleware/errorHandler');
+const { isValidEmail, validatePasswordStrength, sanitizeString } = require('../utils/validators');
+
+// POST /api/users/drivers (Admin creates a driver account)
+const createDriver = asyncHandler(async (req, res) => {
+  const fullName = sanitizeString(req.body.fullName);
+  const email = sanitizeString(req.body.email).toLowerCase();
+  const password = req.body.password;
+  const phone = sanitizeString(req.body.phone);
+  const drivingLicense = sanitizeString(req.body.drivingLicense);
+  const driverExperienceYears = Math.max(0, Number(req.body.driverExperienceYears) || 2);
+
+  if (!fullName || fullName.length < 2) {
+    throw new ApiError(400, 'Driver full name is required.');
+  }
+  if (!isValidEmail(email)) {
+    throw new ApiError(400, 'Please provide a valid email address.');
+  }
+  validatePasswordStrength(password);
+
+  const exists = await User.findOne({ email });
+  if (exists) {
+    throw new ApiError(409, 'A user with this email already exists.');
+  }
+
+  const passwordHash = await User.hashPassword(password);
+  const driver = await User.create({
+    fullName,
+    email,
+    passwordHash,
+    phone,
+    drivingLicense,
+    driverExperienceYears,
+    role: 'driver',
+    driverStatus: 'available',
+    status: 'active',
+  });
+
+  res.status(201).json({
+    success: true,
+    message: 'Driver account created successfully.',
+    user: driver.toSafeJSON(),
+  });
+});
 
 // GET /api/users (Admin)
 const getAllUsers = asyncHandler(async (req, res) => {
@@ -92,6 +135,7 @@ const updateUserStatus = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  createDriver,
   getAllUsers,
   getUserBookingHistory,
   updateUserStatus,

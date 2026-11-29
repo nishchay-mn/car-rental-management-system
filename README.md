@@ -153,6 +153,7 @@ Frontend runs at `http://localhost:5173`.
 
 After seeding (or starting in demo mode):
 - **Admin Account:** `admin@apexdrive.com` / `Admin@12345`
+- **Driver Account:** `driver@apexdrive.com` / `Driver@123`
 - **Customer Account:** `alex.morgan@example.com` / `Customer@123`
 
 > Change default credentials in `backend/.env` before deploying to production.

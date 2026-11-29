@@ -23,6 +23,11 @@ const settingSchema = new mongoose.Schema(
       default: 18,
       min: 0,
     },
+    driverDailyRate: {
+      type: Number,
+      default: 35,
+      min: 0,
+    },
     cancellationHoursBeforePickup: {
       type: Number,
       default: 12,

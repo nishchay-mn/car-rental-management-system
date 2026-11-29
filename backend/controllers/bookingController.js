@@ -1,5 +1,6 @@
 const Booking = require('../models/Booking');
 const Car = require('../models/Car');
+const User = require('../models/User');
 const { ApiError, asyncHandler } = require('../middleware/errorHandler');
 const {
   validateRentalDates,
@@ -12,8 +13,13 @@ const {
 
 // POST /api/bookings/quote (Preview authoritative pricing & availability)
 const quoteBooking = asyncHandler(async (req, res) => {
-  const { carId, pickupDateTime: pickupInput, returnDateTime: returnInput, includeInsurance = true } =
-    req.body;
+  const {
+    carId,
+    pickupDateTime: pickupInput,
+    returnDateTime: returnInput,
+    includeInsurance = true,
+    withDriver = false,
+  } = req.body;
 
   const car = await Car.findById(carId);
   if (!car) {
@@ -29,7 +35,8 @@ const quoteBooking = asyncHandler(async (req, res) => {
   const { priceBreakdown, totalAmount } = await calculateServerPricing(
     car.pricePerDay,
     rentalDays,
-    Boolean(includeInsurance)
+    Boolean(includeInsurance),
+    Boolean(withDriver)
   );
 
   res.status(200).json({
@@ -67,6 +74,7 @@ const createBooking = asyncHandler(async (req, res) => {
 const getMyBookings = asyncHandler(async (req, res) => {
   const bookings = await Booking.find({ user: req.user._id })
     .populate('car', 'name brand model year category pricePerDay images location transmission fuelType registrationNumber')
+    .populate('assignedDriver', 'fullName phone driverStatus')
     .sort({ createdAt: -1 });
 
   res.status(200).json({
@@ -89,6 +97,7 @@ const getAllBookings = asyncHandler(async (req, res) => {
   const bookings = await Booking.find(filter)
     .populate('car', 'name brand model year category pricePerDay images registrationNumber')
     .populate('user', 'fullName email phone status')
+    .populate('assignedDriver', 'fullName email phone driverStatus')
     .sort({ createdAt: -1 });
 
   res.status(200).json({
@@ -282,6 +291,49 @@ const returnCarBooking = (req, res, next) => {
   return updateBookingStatus(req, res, next);
 };
 
+// PATCH /api/bookings/:id/assign-driver (Admin)
+const assignDriver = asyncHandler(async (req, res) => {
+  const { driverId } = req.body;
+  const booking = await Booking.findById(req.params.id);
+  if (!booking) {
+    throw new ApiError(404, 'Booking not found.');
+  }
+
+  if (!driverId) {
+    booking.assignedDriver = null;
+    booking.statusHistory.push({
+      status: booking.bookingStatus,
+      note: 'Assigned driver removed by admin',
+    });
+  } else {
+    const driver = await User.findOne({ _id: driverId, role: 'driver' });
+    if (!driver) {
+      throw new ApiError(404, 'Selected driver account was not found.');
+    }
+    if (driver.status === 'blocked') {
+      throw new ApiError(400, 'Cannot assign a blocked driver.');
+    }
+    booking.assignedDriver = driver._id;
+    booking.statusHistory.push({
+      status: booking.bookingStatus,
+      note: `Driver ${driver.fullName} assigned`,
+    });
+  }
+
+  await booking.save();
+
+  const updated = await Booking.findById(booking._id)
+    .populate('car', 'name brand model year category pricePerDay images registrationNumber availabilityStatus')
+    .populate('user', 'fullName email phone')
+    .populate('assignedDriver', 'fullName email phone driverStatus');
+
+  res.status(200).json({
+    success: true,
+    message: driverId ? 'Driver assigned to booking successfully.' : 'Driver unassigned.',
+    booking: updated,
+  });
+});
+
 module.exports = {
   quoteBooking,
   createBooking,
@@ -294,4 +346,5 @@ module.exports = {
   approveBooking,
   rejectBooking,
   returnCarBooking,
+  assignDriver,
 };

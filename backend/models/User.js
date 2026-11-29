@@ -43,8 +43,18 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['customer', 'admin'],
+      enum: ['customer', 'driver', 'admin'],
       default: 'customer',
+    },
+    driverStatus: {
+      type: String,
+      enum: ['available', 'on_trip', 'offline'],
+      default: 'available',
+    },
+    driverExperienceYears: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     status: {
       type: String,
@@ -84,6 +94,8 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
     drivingLicense: this.drivingLicense,
     address: this.address,
     role: this.role,
+    driverStatus: this.driverStatus,
+    driverExperienceYears: this.driverExperienceYears,
     status: this.status,
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,

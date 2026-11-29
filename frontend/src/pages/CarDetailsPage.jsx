@@ -52,6 +52,7 @@ export default function CarDetailsPage() {
     searchParams.get('returnDateTime') || defaults.returnDateTime
   );
   const [includeInsurance, setIncludeInsurance] = useState(true);
+  const [withDriver, setWithDriver] = useState(false);
 
   const [quote, setQuote] = useState(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
@@ -94,6 +95,7 @@ export default function CarDetailsPage() {
           pickupDateTime,
           returnDateTime,
           includeInsurance,
+          withDriver,
         });
         if (active) setQuote(data);
       } catch (err) {
@@ -110,7 +112,7 @@ export default function CarDetailsPage() {
     return () => {
       active = false;
     };
-  }, [car, pickupDateTime, returnDateTime, includeInsurance]);
+  }, [car, pickupDateTime, returnDateTime, includeInsurance, withDriver]);
 
   const handleBookNow = () => {
     if (!car || !quote?.available) return;
@@ -120,6 +122,7 @@ export default function CarDetailsPage() {
       pickupDateTime,
       returnDateTime,
       includeInsurance: String(includeInsurance),
+      withDriver: String(withDriver),
     });
     navigate(`/checkout?${params.toString()}`);
   };
@@ -328,6 +331,22 @@ export default function CarDetailsPage() {
                   <span className="text-slate-500">Zero-deductible theft & collision protection</span>
                 </div>
               </label>
+
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50">
+                <input
+                  type="checkbox"
+                  checked={withDriver}
+                  onChange={(e) => setWithDriver(e.target.checked)}
+                  className="mt-1 h-4 w-4 rounded text-blue-600"
+                />
+                <div className="text-xs">
+                  <span className="flex items-center gap-1 font-semibold text-slate-900">
+                    <Users className="h-3.5 w-3.5 text-indigo-600" />
+                    Add Dedicated Chauffeur / Driver
+                  </span>
+                  <span className="text-slate-500">Professional verified driver ($35 / day)</span>
+                </div>
+              </label>
             </div>
 
             {/* Quote Breakdown */}
@@ -363,6 +382,15 @@ export default function CarDetailsPage() {
                       <span>Damage Waiver</span>
                       <span className="font-medium text-slate-900">
                         {formatCurrency(quote.priceBreakdown.insuranceFee)}
+                      </span>
+                    </div>
+                  )}
+
+                  {quote.priceBreakdown.driverFee > 0 && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>Chauffeur / Driver</span>
+                      <span className="font-medium text-slate-900">
+                        {formatCurrency(quote.priceBreakdown.driverFee)}
                       </span>
                     </div>
                   )}

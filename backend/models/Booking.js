@@ -5,6 +5,7 @@ const priceBreakdownSchema = new mongoose.Schema(
     dailyRate: { type: Number, required: true },
     baseAmount: { type: Number, required: true },
     insuranceFee: { type: Number, default: 0 },
+    driverFee: { type: Number, default: 0 },
     serviceFee: { type: Number, default: 0 },
     taxRate: { type: Number, default: 0.18 },
     taxAmount: { type: Number, required: true },
@@ -63,6 +64,16 @@ const bookingSchema = new mongoose.Schema(
     includeInsurance: {
       type: Boolean,
       default: true,
+    },
+    withDriver: {
+      type: Boolean,
+      default: false,
+    },
+    assignedDriver: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
     },
     priceBreakdown: {
       type: priceBreakdownSchema,

@@ -27,10 +27,12 @@ export default function CheckoutPage() {
   const pickupDateTime = searchParams.get('pickupDateTime') || '';
   const returnDateTime = searchParams.get('returnDateTime') || '';
   const initialInsurance = searchParams.get('includeInsurance') !== 'false';
+  const initialWithDriver = searchParams.get('withDriver') === 'true';
 
   const [car, setCar] = useState(null);
   const [quote, setQuote] = useState(null);
   const [includeInsurance, setIncludeInsurance] = useState(initialInsurance);
+  const [withDriver, setWithDriver] = useState(initialWithDriver);
   const [returnLocation, setReturnLocation] = useState(pickupLocation);
   const [paymentMethod, setPaymentMethod] = useState('card_mock');
   const [simulateFailure, setSimulateFailure] = useState(false);
@@ -59,6 +61,7 @@ export default function CheckoutPage() {
             pickupDateTime,
             returnDateTime,
             includeInsurance,
+            withDriver,
           }),
         ]);
         if (!active) return;
@@ -78,7 +81,7 @@ export default function CheckoutPage() {
     return () => {
       active = false;
     };
-  }, [carId, pickupDateTime, returnDateTime, includeInsurance]);
+  }, [carId, pickupDateTime, returnDateTime, includeInsurance, withDriver]);
 
   const handleConfirmBooking = async (e) => {
     e.preventDefault();
@@ -93,6 +96,7 @@ export default function CheckoutPage() {
         pickupDateTime,
         returnDateTime,
         includeInsurance,
+        withDriver,
         paymentMethod,
         simulatePaymentFailure: simulateFailure,
         notes,
@@ -270,6 +274,26 @@ export default function CheckoutPage() {
                 />
               </label>
 
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 p-4 hover:bg-slate-50">
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="h-5 w-5 text-indigo-600" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      Hire Dedicated Chauffeur / Driver
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Sit back while a verified driver handles your trip ($35 / day)
+                    </p>
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={withDriver}
+                  onChange={(e) => setWithDriver(e.target.checked)}
+                  className="h-4 w-4 rounded text-blue-600"
+                />
+              </label>
+
               <div>
                 <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
                   Special Notes (Optional)
@@ -383,6 +407,14 @@ export default function CheckoutPage() {
                     {formatCurrency(quote.priceBreakdown.insuranceFee)}
                   </span>
                 </div>
+                {quote.priceBreakdown.driverFee > 0 && (
+                  <div className="flex justify-between text-slate-600">
+                    <span>Chauffeur / Driver</span>
+                    <span className="font-medium text-slate-900">
+                      {formatCurrency(quote.priceBreakdown.driverFee)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between text-slate-600">
                   <span>Service Fee</span>
                   <span className="font-medium text-slate-900">
