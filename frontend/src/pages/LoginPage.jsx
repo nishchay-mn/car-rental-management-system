@@ -1,9 +1,39 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LogIn, Mail, Lock, CarFront } from 'lucide-react';
+import { LogIn, Mail, Lock, CarFront, User, Navigation, ShieldCheck, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { extractErrorMessage } from '../utils/formatters';
+
+const LOGIN_ROLES = [
+  {
+    id: 'customer',
+    label: 'User',
+    title: 'Customer Portal',
+    subtitle: 'Book vehicles, track rentals, and manage reservations.',
+    icon: User,
+    demoEmail: 'alex.morgan@example.com',
+    demoPass: 'Customer@123',
+  },
+  {
+    id: 'driver',
+    label: 'Driver',
+    title: 'Driver Dispatch Portal',
+    subtitle: 'Manage assigned chauffeur trips, duty status, and earnings.',
+    icon: Navigation,
+    demoEmail: 'driver@apexdrive.com',
+    demoPass: 'Driver@123',
+  },
+  {
+    id: 'admin',
+    label: 'Admin',
+    title: 'Admin Control Center',
+    subtitle: 'Manage fleet, approve bookings, assign drivers, and view analytics.',
+    icon: ShieldCheck,
+    demoEmail: 'admin@apexdrive.com',
+    demoPass: 'Admin@12345',
+  },
+];
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -12,10 +42,24 @@ export default function LoginPage() {
   const location = useLocation();
   const redirectTo = location.state?.from || '';
 
+  const [selectedRole, setSelectedRole] = useState('customer');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const activeRoleMeta = LOGIN_ROLES.find((r) => r.id === selectedRole) || LOGIN_ROLES[0];
+
+  const handleSelectRole = (roleObj) => {
+    setSelectedRole(roleObj.id);
+    setError('');
+  };
+
+  const fillDemoForSelectedRole = () => {
+    setEmail(activeRoleMeta.demoEmail);
+    setPassword(activeRoleMeta.demoPass);
+    setError('');
+  };
 
   const submitCredentials = async (targetEmail, targetPassword) => {
     setError('');
@@ -45,25 +89,51 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-[80vh] items-center justify-center px-4 py-12">
+    <div className="flex min-h-[82vh] items-center justify-center px-4 py-12">
       <div className="card-surface w-full max-w-md p-8">
         <div className="text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white">
             <CarFront className="h-6 w-6 text-blue-400" />
           </div>
           <h1 className="mt-4 text-2xl font-extrabold text-slate-900">Sign in to ApexDrive</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Access your reservations, digital keys, and profile.
-          </p>
+          <p className="mt-1 text-xs text-slate-500">Choose your account portal to continue</p>
+        </div>
+
+        {/* Interactive Role Selector */}
+        <div className="mt-6 grid grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1.5">
+          {LOGIN_ROLES.map((roleObj) => {
+            const Icon = roleObj.icon;
+            const active = selectedRole === roleObj.id;
+            return (
+              <button
+                key={roleObj.id}
+                type="button"
+                onClick={() => handleSelectRole(roleObj)}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all ${
+                  active
+                    ? 'bg-white text-blue-600 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {roleObj.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-center">
+          <p className="text-xs font-bold text-slate-800">{activeRoleMeta.title}</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">{activeRoleMeta.subtitle}</p>
         </div>
 
         {error && (
-          <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
               Email Address
@@ -75,7 +145,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder={activeRoleMeta.demoEmail}
                 className="input-field pl-10"
               />
             </div>
@@ -105,39 +175,32 @@ export default function LoginPage() {
 
           <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
             <LogIn className="h-4 w-4" />
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? 'Signing in...' : `Sign in as ${activeRoleMeta.label}`}
           </button>
         </form>
 
-        {/* Demo Quick Access for Major Project Presentation */}
-        <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Demo Quick Login
-          </p>
-          <div className="mt-2.5 grid grid-cols-3 gap-2">
+        {/* Demo Quick Access for Selected Role */}
+        <div className="mt-5 flex items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/60 p-3">
+          <div className="text-[11px] text-slate-600">
+            <p className="font-bold text-slate-800">Demo {activeRoleMeta.label}:</p>
+            <p className="font-mono">{activeRoleMeta.demoEmail}</p>
+          </div>
+          <div className="flex gap-1.5">
             <button
               type="button"
-              disabled={loading}
-              onClick={() => submitCredentials('alex.morgan@example.com', 'Customer@123')}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-600"
+              onClick={fillDemoForSelectedRole}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
             >
-              User
+              Fill
             </button>
             <button
               type="button"
               disabled={loading}
-              onClick={() => submitCredentials('driver@apexdrive.com', 'Driver@123')}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-indigo-400 hover:text-indigo-600"
+              onClick={() => submitCredentials(activeRoleMeta.demoEmail, activeRoleMeta.demoPass)}
+              className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-blue-600"
             >
-              Driver
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => submitCredentials('admin@apexdrive.com', 'Admin@12345')}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-600"
-            >
-              Admin
+              <Sparkles className="h-3 w-3" />
+              One-Click
             </button>
           </div>
         </div>

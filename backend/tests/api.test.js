@@ -50,7 +50,7 @@ describe('ApexDrive Car Rental API Integration Tests', () => {
     customerToken = res.body.token;
   });
 
-  it('registers a second customer for concurrency tests', async () => {
+  it('registers a second customer for concurrency tests and allows driver self-registration', async () => {
     const res = await request(app).post('/api/auth/register').send({
       fullName: 'Second Driver',
       email: 'seconddriver@example.com',
@@ -59,6 +59,17 @@ describe('ApexDrive Car Rental API Integration Tests', () => {
 
     assert.equal(res.status, 201);
     secondCustomerToken = res.body.token;
+
+    const drvRes = await request(app).post('/api/auth/register').send({
+      fullName: 'New Chauffeur',
+      email: 'newchauffeur@example.com',
+      password: 'Password123!',
+      role: 'driver',
+      drivingLicense: 'CDL-9988',
+      driverExperienceYears: 5,
+    });
+    assert.equal(drvRes.status, 201);
+    assert.equal(drvRes.body.user.role, 'driver');
   });
 
   it('logs in seeded admin and rejects invalid password', async () => {

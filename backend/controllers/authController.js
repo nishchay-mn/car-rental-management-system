@@ -11,6 +11,10 @@ const register = asyncHandler(async (req, res) => {
   const password = req.body.password;
   const phone = sanitizeString(req.body.phone);
   const drivingLicense = sanitizeString(req.body.drivingLicense);
+  // Security: public registration only permits 'customer' or 'driver', never 'admin'
+  const requestedRole = req.body.role === 'driver' ? 'driver' : 'customer';
+  const driverExperienceYears =
+    requestedRole === 'driver' ? Math.max(0, Number(req.body.driverExperienceYears) || 1) : 0;
 
   if (!fullName || fullName.length < 2) {
     throw new ApiError(400, 'Full name must be at least 2 characters.');
@@ -32,7 +36,9 @@ const register = asyncHandler(async (req, res) => {
     passwordHash,
     phone,
     drivingLicense,
-    role: 'customer', // Security: always enforce customer role on public registration
+    role: requestedRole,
+    driverStatus: requestedRole === 'driver' ? 'available' : 'available',
+    driverExperienceYears,
   });
 
   const token = generateToken(user._id, user.role);

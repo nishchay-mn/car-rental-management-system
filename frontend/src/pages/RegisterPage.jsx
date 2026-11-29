@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { UserPlus, Mail, Lock, User, Phone, CreditCard } from 'lucide-react';
+import { UserPlus, Mail, Lock, User, Phone, CreditCard, Navigation } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { extractErrorMessage } from '../utils/formatters';
@@ -11,10 +11,12 @@ export default function RegisterPage() {
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
+    role: 'customer',
     fullName: '',
     email: '',
     phone: '',
     drivingLicense: '',
+    driverExperienceYears: 2,
     password: '',
     confirmPassword: '',
   });
@@ -32,15 +34,17 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      await register({
+      const user = await register({
+        role: form.role,
         fullName: form.fullName,
         email: form.email,
         phone: form.phone,
         drivingLicense: form.drivingLicense,
+        driverExperienceYears: form.role === 'driver' ? Number(form.driverExperienceYears) : 0,
         password: form.password,
       });
       toast.success('Account created! Welcome to ApexDrive.');
-      navigate('/dashboard', { replace: true });
+      navigate(user.role === 'driver' ? '/driver' : '/dashboard', { replace: true });
     } catch (err) {
       setError(extractErrorMessage(err, 'Registration failed.'));
     } finally {
@@ -54,8 +58,36 @@ export default function RegisterPage() {
         <div className="text-center">
           <h1 className="text-2xl font-extrabold text-slate-900">Create Your Account</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Book vehicles in minutes and manage every trip from one dashboard.
+            Select whether you are signing up to rent cars or drive with ApexDrive.
           </p>
+        </div>
+
+        {/* Account Type Selector */}
+        <div className="mt-5 grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
+          <button
+            type="button"
+            onClick={() => setForm({ ...form, role: 'customer' })}
+            className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-all ${
+              form.role === 'customer'
+                ? 'bg-white text-blue-600 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <User className="h-4 w-4" />
+            Register as User
+          </button>
+          <button
+            type="button"
+            onClick={() => setForm({ ...form, role: 'driver' })}
+            className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-all ${
+              form.role === 'driver'
+                ? 'bg-white text-indigo-600 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Navigation className="h-4 w-4" />
+            Register as Driver
+          </button>
         </div>
 
         {error && (
@@ -120,12 +152,13 @@ export default function RegisterPage() {
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                Driving License No.
+                {form.role === 'driver' ? 'Commercial / Driving License *' : 'Driving License No.'}
               </label>
               <div className="relative">
                 <CreditCard className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
+                  required={form.role === 'driver'}
                   value={form.drivingLicense}
                   onChange={(e) => setForm({ ...form, drivingLicense: e.target.value })}
                   placeholder="DL-TX-9948210"
@@ -134,6 +167,22 @@ export default function RegisterPage() {
               </div>
             </div>
           </div>
+
+          {form.role === 'driver' && (
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Driving Experience (Years)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="50"
+                value={form.driverExperienceYears}
+                onChange={(e) => setForm({ ...form, driverExperienceYears: e.target.value })}
+                className="input-field"
+              />
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
@@ -175,7 +224,11 @@ export default function RegisterPage() {
 
           <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
             <UserPlus className="h-4 w-4" />
-            {loading ? 'Creating Account...' : 'Create Account'}
+            {loading
+              ? 'Creating Account...'
+              : form.role === 'driver'
+                ? 'Create Driver Account'
+                : 'Create User Account'}
           </button>
         </form>
 
