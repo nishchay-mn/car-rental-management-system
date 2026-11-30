@@ -93,14 +93,25 @@ app.use('/uploads', express.static(uploadDir));
 // Rate limit API traffic
 app.use('/api', apiLimiter);
 
-// Health check (also verifies database readiness state)
+// Health check (also verifies database readiness state without exposing credentials)
+function classifyDbError(err) {
+  if (!err) return null;
+  const msg = String(err.message || '');
+  if (msg.includes('MONGO_URI is not defined')) return 'missing_mongo_uri';
+  if (msg.includes('Cannot find module') && msg.includes('mongodb-memory-server')) return 'use_memory_db_enabled_in_prod';
+  if (msg.toLowerCase().includes('authentication failed') || msg.toLowerCase().includes('bad auth')) return 'atlas_auth_failed';
+  if (msg.includes('Invalid scheme') || msg.includes('URI')) return 'invalid_mongo_uri_format';
+  if (err.name === 'MongooseServerSelectionError' || msg.includes('Server selection timed out')) return 'atlas_network_or_dns_timeout';
+  return err.name || 'connection_error';
+}
+
 app.get('/api/health', async (_req, res) => {
-  let dbError = null;
+  let dbErrorType = null;
   if (process.env.VERCEL && mongoose.connection.readyState !== 1) {
     try {
       await ensureVercelDb();
     } catch (err) {
-      dbError = err.message;
+      dbErrorType = classifyDbError(err);
     }
   }
 
@@ -118,7 +129,9 @@ app.get('/api/health', async (_req, res) => {
     status: dbReady ? 'ok' : 'degraded',
     service: 'ApexDrive Car Rental API',
     database: dbState,
-    ...(dbError ? { hint: 'Verify MONGO_URI and Atlas Network Access (0.0.0.0/0).' } : {}),
+    ...(dbErrorType ? { dbErrorType } : {}),
+    hasMongoUri: Boolean(process.env.MONGO_URI),
+    useMemoryDb: process.env.USE_MEMORY_DB === 'true',
     environment: process.env.NODE_ENV || 'development',
     timestamp: new Date().toISOString(),
   });
