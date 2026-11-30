@@ -31,7 +31,8 @@ async function connectDB() {
 
   try {
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 10000,
+      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
     });
     console.log(`Connected to MongoDB: ${mongoose.connection.host}`);
     return { isMemory: false, uri };

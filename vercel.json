@@ -16,7 +16,7 @@
     "backend": {
       "root": "backend",
       "framework": "express",
-      "entrypoint": "vercel.js",
+      "entrypoint": "app.js",
       "installCommand": "npm install --omit=dev"
     }
   },

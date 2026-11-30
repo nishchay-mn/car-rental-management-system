@@ -16,6 +16,26 @@ const driverRoutes = require('./routes/driverRoutes');
 const { apiLimiter } = require('./middleware/rateLimiter');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const { uploadDir } = require('./middleware/upload');
+const { connectDB } = require('./config/db');
+const { seedDatabase } = require('./utils/seed');
+
+let vercelInitPromise = null;
+
+async function ensureVercelDb() {
+  if (mongoose.connection.readyState === 1 && vercelInitPromise) {
+    return vercelInitPromise;
+  }
+  if (!vercelInitPromise) {
+    vercelInitPromise = (async () => {
+      const { isMemory } = await connectDB();
+      await seedDatabase({ onlyIfEmpty: !isMemory });
+    })().catch((err) => {
+      vercelInitPromise = null;
+      throw err;
+    });
+  }
+  return vercelInitPromise;
+}
 
 const app = express();
 
@@ -74,7 +94,16 @@ app.use('/uploads', express.static(uploadDir));
 app.use('/api', apiLimiter);
 
 // Health check (also verifies database readiness state)
-app.get('/api/health', (_req, res) => {
+app.get('/api/health', async (_req, res) => {
+  let dbError = null;
+  if (process.env.VERCEL && mongoose.connection.readyState !== 1) {
+    try {
+      await ensureVercelDb();
+    } catch (err) {
+      dbError = err.message;
+    }
+  }
+
   const readyStates = {
     0: 'disconnected',
     1: 'connected',
@@ -89,10 +118,26 @@ app.get('/api/health', (_req, res) => {
     status: dbReady ? 'ok' : 'degraded',
     service: 'ApexDrive Car Rental API',
     database: dbState,
+    ...(dbError ? { hint: 'Verify MONGO_URI and Atlas Network Access (0.0.0.0/0).' } : {}),
     environment: process.env.NODE_ENV || 'development',
     timestamp: new Date().toISOString(),
   });
 });
+
+// Ensure serverless database connection before API routes on Vercel
+if (process.env.VERCEL) {
+  app.use('/api', async (_req, res, next) => {
+    try {
+      await ensureVercelDb();
+      return next();
+    } catch (err) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection unavailable. Check MONGO_URI and Atlas IP allowlist (0.0.0.0/0).',
+      });
+    }
+  });
+}
 
 // API routes
 app.use('/api/auth', authRoutes);
