@@ -15,6 +15,7 @@ const adminRoutes = require('./routes/adminRoutes');
 const driverRoutes = require('./routes/driverRoutes');
 const { apiLimiter } = require('./middleware/rateLimiter');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+const { uploadDir } = require('./middleware/upload');
 
 const app = express();
 
@@ -67,7 +68,7 @@ if (process.env.NODE_ENV !== 'test') {
 }
 
 // Serve uploaded vehicle images
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(uploadDir));
 
 // Rate limit API traffic
 app.use('/api', apiLimiter);
@@ -102,9 +103,9 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/driver', driverRoutes);
 
-// Serve built frontend bundle on the same origin when available (single-service production/demo mode)
+// Serve built frontend bundle on the same origin when available (single-service Render/local prod mode; Vercel CDN serves frontend/dist directly)
 const frontendDistDir = path.join(__dirname, '..', 'frontend', 'dist');
-if (process.env.NODE_ENV !== 'test' && fs.existsSync(frontendDistDir)) {
+if (!process.env.VERCEL && process.env.NODE_ENV !== 'test' && fs.existsSync(frontendDistDir)) {
   app.use(
     express.static(frontendDistDir, {
       maxAge: '1d',

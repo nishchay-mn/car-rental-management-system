@@ -225,6 +225,22 @@ This repository includes a root [`render.yaml`](render.yaml) Blueprint that depl
 
 ---
 
+## Deploying on Vercel (Full-Stack Serverless)
+
+This repository also includes [`vercel.json`](vercel.json) and [`api/index.js`](api/index.js) so you can deploy both the Vite frontend and Express API on Vercel:
+
+1. Import `nishchay-mn/car-rental-management-system` at [vercel.com/new](https://vercel.com/new).
+2. Add Environment Variables in Vercel Project Settings:
+   - `NODE_ENV=production`
+   - `USE_MEMORY_DB=false`
+   - `MONGO_URI=<your-mongodb-atlas-uri>` (make sure `0.0.0.0/0` is added in Atlas Network Access)
+   - `JWT_SECRET=<random-64-char-secret>`
+   - `ADMIN_EMAIL=admin@apexdrive.com`
+   - `ADMIN_PASSWORD=<your-admin-password>`
+3. Click **Deploy**—Vercel automatically builds `frontend/dist`, bundles `backend/` into `/api/index.js`, and routes all React Router pages cleanly.
+
+---
+
 ## Future Enhancements
 
 - Live Stripe / Razorpay payment gateway webhooks & security deposit pre-authorization
