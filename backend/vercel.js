@@ -1,6 +1,6 @@
-const app = require('../backend/app');
-const { connectDB, mongoose } = require('../backend/config/db');
-const { seedDatabase } = require('../backend/utils/seed');
+const app = require('./app');
+const { connectDB, mongoose } = require('./config/db');
+const { seedDatabase } = require('./utils/seed');
 
 let initPromise = null;
 
@@ -27,7 +27,7 @@ module.exports = async (req, res) => {
     await ensureInitialized();
     return app(req, res);
   } catch (err) {
-    console.error('Serverless initialization error:', err.message);
+    console.error('Vercel backend initialization error:', err.message);
     return res.status(500).json({
       success: false,
       message: 'Database initialization failed. Check MONGO_URI and Atlas Network Access (0.0.0.0/0).',

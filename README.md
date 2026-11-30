@@ -227,7 +227,7 @@ This repository includes a root [`render.yaml`](render.yaml) Blueprint that depl
 
 ## Deploying on Vercel (Full-Stack Serverless)
 
-This repository also includes [`vercel.json`](vercel.json) and [`api/index.js`](api/index.js) so you can deploy both the Vite frontend and Express API on Vercel:
+This repository also includes [`vercel.json`](vercel.json) and [`backend/vercel.js`](backend/vercel.js) configured with Vercel's multi-service `services` schema (`frontend` + `backend`) so you can deploy both the Vite frontend and Express API in a single Vercel project:
 
 1. Import `nishchay-mn/car-rental-management-system` at [vercel.com/new](https://vercel.com/new).
 2. Add Environment Variables in Vercel Project Settings:
@@ -237,7 +237,7 @@ This repository also includes [`vercel.json`](vercel.json) and [`api/index.js`](
    - `JWT_SECRET=<random-64-char-secret>`
    - `ADMIN_EMAIL=admin@apexdrive.com`
    - `ADMIN_PASSWORD=<your-admin-password>`
-3. Click **Deploy**—Vercel automatically builds `frontend/dist`, bundles `backend/` into `/api/index.js`, and routes all React Router pages cleanly.
+3. Click **Deploy**—Vercel automatically builds `frontend/` and `backend/`, routes `/api/*` and `/uploads/*` to `backend/vercel.js`, and routes all React Router pages cleanly.
 
 ---
 
